@@ -3,9 +3,11 @@ import requests
 import threading
 import time
 import schedule
+import os  # <--- ВАЖНО: ЭТОЙ СТРОЧКИ У ВАС НЕТ!
 from datetime import datetime
-# Ваши данные
-TELEGRAM_TOKEN = "9186671867:AAFqBcj-zzRq7S1xNkK6VenWx2-JGSRmjJw"
+
+# Теперь всё остальное:
+TELEGRAM_TOKEN = os.environ.get("TELEGRAM_TOKEN")
 OPENROUTER_API_KEY = os.environ.get("OPENROUTER_API_KEY")
 CHAT_ID = "414755618" # Ваш ID для отправки напоминаний
 bot = telebot.TeleBot(TELEGRAM_TOKEN)
