@@ -6,7 +6,7 @@ import schedule
 from datetime import datetime
 # Ваши данные
 TELEGRAM_TOKEN = "9186671867:AAFqBcj-zzRq7S1xNkK6VenWx2-JGSRmjJw"
-OPENROUTER_API_KEY = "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"
+OPENROUTER_API_KEY = os.environ.get("OPENROUTER_API_KEY")
 CHAT_ID = "414755618" # Ваш ID для отправки напоминаний
 bot = telebot.TeleBot(TELEGRAM_TOKEN)
 # Флаг для отслеживания состояния "ждем ответа про капли"
