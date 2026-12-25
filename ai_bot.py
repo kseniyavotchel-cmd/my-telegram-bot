@@ -17,7 +17,6 @@ waiting_for_drops = False
 def get_ai_response(user_text):
     headers = {
         "Authorization": f"Bearer {OPENROUTER_API_KEY}",
-        "HTTP-Referer": "https://telegram.org",
         "Content-Type": "application/json"
     }
     data = {
@@ -25,14 +24,20 @@ def get_ai_response(user_text):
         "messages": [{"role": "user", "content": user_text}]
     }
     
-    try:
-        response = requests.post("https://openrouter.ai/api/v1/chat/completions", headers=headers, json=data)
-        if response.status_code == 200:
-            return response.json()['choices'][0]['message']['content']
-        else:
-            return f"Ошибка ИИ (код {response.status_code})"
-    except Exception as e:
-        return f"Ошибка подключения: {e}"
+    # Уберем лишние параметры, оставим самое простое
+    response = requests.post(
+        "https://openrouter.ai/api/v1/chat/completions", 
+        headers=headers, 
+        json=data
+    )
+    
+    if response.status_code == 200:
+        return response.json()['choices'][0]['message']['content']
+    else:
+        # Давайте распечатаем код ошибки и текст, чтобы увидеть, что именно не нравится API
+        print(f"DEBUG: Статус ответа: {response.status_code}")
+        print(f"DEBUG: Текст ошибки: {response.text}")
+        return f"Ошибка ИИ (код {response.status_code})"
 # Функция отправки напоминания
 def send_reminder():
     global waiting_for_drops
