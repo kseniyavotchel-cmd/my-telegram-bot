@@ -9,6 +9,7 @@ from datetime import datetime
 # Теперь всё остальное:
 TELEGRAM_TOKEN = os.environ.get("TELEGRAM_TOKEN")
 OPENROUTER_API_KEY = os.environ.get("OPENROUTER_API_KEY")
+print(f"DEBUG: Ключ API имеет длину: {len(OPENROUTER_API_KEY) if OPENROUTER_API_KEY else '0'}")
 CHAT_ID = "414755618" # Ваш ID для отправки напоминаний
 bot = telebot.TeleBot(TELEGRAM_TOKEN)
 # Флаг для отслеживания состояния "ждем ответа про капли"
