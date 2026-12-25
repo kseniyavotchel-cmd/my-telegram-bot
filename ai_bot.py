@@ -45,7 +45,7 @@ def send_reminder():
     bot.send_message(CHAT_ID, "Лерушка, пора закапывать капли")
 # Планировщик в отдельном потоке
 def schedule_checker():
-    schedule.every().day.at("14:00").do(send_reminder)
+    schedule.every().day.at("15:00").do(send_reminder)
     while True:
         schedule.run_pending()
         time.sleep(60)
