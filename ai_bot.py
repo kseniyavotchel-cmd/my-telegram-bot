@@ -45,7 +45,7 @@ def get_ai_response(user_text, system_instruction=None):
 def send_reminder():
     global waiting_for_drops
     waiting_for_drops = True
-    bot.send_message(CHAT_ID, "Лерушка, пора закапывать капли. Закапала? Напиши Да/Нет и не забудь отправить родителям "кружочек"")
+    bot.send_message(CHAT_ID, "Лерушка, пора закапывать капли. И не забудь "кружочек" родителям?")
 
 # Планировщик в отдельном потоке
 def schedule_checker():
@@ -61,19 +61,17 @@ def handle_message(message):
     
     # Если мы ждали ответа про капли
     if waiting_for_drops:
-        text = message.text.strip().lower()
-        if text == "да":
-            waiting_for_drops = False
-            instruction = "Ты — заботливый помощник. Напиши Лерушке очень ласковый и короткий комплимент за то, что она молодец и закапала капли. Ответь одним предложением."
-            praise = get_ai_response("Похвали меня", system_instruction=instruction)
-            bot.reply_to(message, praise)
-            return
-        elif text == "нет":
-            waiting_for_drops = False
-            instruction = "Ты — заботливый помощник. Лерушка не закапала капли. Ответь с юмором и заботой, что ты очень расстроен и пожалуешься маме и папе, если она не сделает это прямо сейчас."
-            response = get_ai_response("Напиши реакцию на то, что капли не закапаны", system_instruction=instruction)
-            bot.reply_to(message, response)
-            return
+        waiting_for_drops = False
+        # Отправляем текст пользователя в ИИ для анализа реакции
+        instruction = """Ты — заботливый помощник Лерушки. 
+        Она получила напоминание закапать капли. 
+        Сейчас она ответила на твое напоминание. 
+        Если она согласилась или закапала — похвали её очень ласково и с душой одним предложением.
+        Если она отказывается (не хочет, не может) — ответь с юмором и заботой, что ты очень расстроен и пожалуешься маме и папе, если она не сделает это прямо сейчас."""
+        
+        answer = get_ai_response(message.text, system_instruction=instruction)
+        bot.reply_to(message, answer)
+        return
 
     # Иначе - обычное общение с ИИ
     bot.send_chat_action(message.chat.id, 'typing')
@@ -83,5 +81,5 @@ def handle_message(message):
 # Запуск планировщика в фоне
 threading.Thread(target=schedule_checker, daemon=True).start()
 
-print("Умный бот с напоминаниями запущен...")
+print("Умный бот с гибкими напоминаниями запущен...")
 bot.polling()
