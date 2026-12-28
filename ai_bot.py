@@ -6,25 +6,31 @@ import time
 import schedule
 from datetime import datetime
 
-# Ваши данные из переменных окружения Railway
 TELEGRAM_TOKEN = os.environ.get("TELEGRAM_TOKEN")
 OPENROUTER_API_KEY = os.environ.get("OPENROUTER_API_KEY")
 CHAT_ID = os.environ.get("CHAT_ID")
 
 bot = telebot.TeleBot(TELEGRAM_TOKEN)
 
-# Флаг для отслеживания состояния "ждем ответа про капли"
-waiting_for_drops = False
+# История сообщений для контекста
+conversation_history = {} # {chat_id: [{"role": "user", "content": "..."}]}
 
-def get_ai_response(user_text, system_instruction=None):
+def get_ai_response(chat_id, user_text, system_instruction=None):
     headers = {
         "Authorization": f"Bearer {OPENROUTER_API_KEY}",
         "Content-Type": "application/json"
     }
     
+    # Инициализация истории для этого пользователя
+    if chat_id not in conversation_history:
+        conversation_history[chat_id] = []
+    
     messages = []
     if system_instruction:
         messages.append({"role": "system", "content": system_instruction})
+    
+    # Добавляем историю (последние 5 сообщений)
+    messages.extend(conversation_history[chat_id][-5:])
     messages.append({"role": "user", "content": user_text})
     
     data = {
@@ -35,51 +41,28 @@ def get_ai_response(user_text, system_instruction=None):
     try:
         response = requests.post("https://openrouter.ai/api/v1/chat/completions", headers=headers, json=data)
         if response.status_code == 200:
-            return response.json()['choices'][0]['message']['content']
-        else:
-            return f"Ошибка ИИ (код {response.status_code})"
+            ai_text = response.json()['choices'][0]['message']['content']
+            # Сохраняем в историю
+            conversation_history[chat_id].append({"role": "user", "content": user_text})
+            conversation_history[chat_id].append({"role": "assistant", "content": ai_text})
+            return ai_text
+        return "Ошибка ИИ"
     except Exception as e:
-        return f"Ошибка подключения: {e}"
-
-# Функция отправки напоминания
-def send_reminder():
-    global waiting_for_drops
-    waiting_for_drops = True
-    bot.send_message(CHAT_ID, "Лерушка, пора закапывать капли. И не забудь ""кружочек"" родителям?")
-
-# Планировщик в отдельном потоке
-def schedule_checker():
-    # Напоминание в 13:00 по Новосибирску (UTC+7, значит 06:00 UTC)
-    schedule.every().day.at("06:00").do(send_reminder)
-    while True:
-        schedule.run_pending()
-        time.sleep(60)
+        return f"Ошибка: {e}"
 
 @bot.message_handler(func=lambda message: True)
 def handle_message(message):
-    global waiting_for_drops
+    chat_id = message.chat.id
     
-    # Если мы ждали ответа про капли
-    if waiting_for_drops:
-        waiting_for_drops = False
-        # Отправляем текст пользователя в ИИ для анализа реакции
-        instruction = """Ты — заботливый помощник Лерушки. 
-        Она получила напоминание закапать капли. 
-        Сейчас она ответила на твое напоминание. 
-        Если она согласилась или закапала — похвали её очень ласково и с душой одним предложением.
-        Если она отказывается (не хочет, не может) — ответь с юмором и заботой, что ты очень расстроен и пожалуешься маме и папе, если она не сделает это прямо сейчас."""
-        
-        answer = get_ai_response(message.text, system_instruction=instruction)
-        bot.reply_to(message, answer)
-        return
-
-    # Иначе - обычное общение с ИИ
-    bot.send_chat_action(message.chat.id, 'typing')
-    answer = get_ai_response(message.text)
+    instruction = """Ты — заботливый, любящий помощник Лерушки. 
+    Ты следишь за тем, чтобы она закапала капли. 
+    Если она говорит, что закапала — обязательно искренне похвали её одним предложением.
+    Не задавай уточняющих вопросов, если она просто говорит "Закапала". 
+    Будь эмоциональным и поддерживающим."""
+    
+    bot.send_chat_action(chat_id, 'typing')
+    answer = get_ai_response(chat_id, message.text, system_instruction=instruction)
     bot.reply_to(message, answer)
 
-# Запуск планировщика в фоне
-threading.Thread(target=schedule_checker, daemon=True).start()
-
-print("Умный бот с гибкими напоминаниями запущен...")
+print("Умный бот с памятью запущен...")
 bot.polling()
