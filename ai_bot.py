@@ -45,7 +45,7 @@ def get_ai_response(user_text, system_instruction=None):
 def send_reminder():
     global waiting_for_drops
     waiting_for_drops = True
-    bot.send_message(CHAT_ID, "Лерушка, пора закапывать капли. И не забудь "кружочек" родителям?")
+    bot.send_message(CHAT_ID, "Лерушка, пора закапывать капли. И не забудь ""кружочек"" родителям?")
 
 # Планировщик в отдельном потоке
 def schedule_checker():
