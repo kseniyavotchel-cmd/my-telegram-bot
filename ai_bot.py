@@ -10,6 +10,7 @@ TELEGRAM_TOKEN = os.environ.get("TELEGRAM_TOKEN")
 OPENROUTER_API_KEY = os.environ.get("OPENROUTER_API_KEY")
 CHAT_ID = os.environ.get("CHAT_ID")
 NOVOSIBIRSK_TZ = ZoneInfo("Asia/Novosibirsk")
+OPENROUTER_URL = "https://openrouter.ai" + "/api/v1/chat/completions"
 
 bot = telebot.TeleBot(TELEGRAM_TOKEN)
 
@@ -29,7 +30,6 @@ def get_ai_response(chat_id, user_text, system_instruction=None):
         "Content-Type": "application/json",
     }
 
-    # Инициализация истории для этого пользователя
     if chat_id not in conversation_history:
         conversation_history[chat_id] = []
 
@@ -48,14 +48,13 @@ def get_ai_response(chat_id, user_text, system_instruction=None):
 
     try:
         response = requests.post(
-            "https://openrouter.ai",
+            OPENROUTER_URL,
             headers=headers,
             json=data,
             timeout=30,
         )
         if response.status_code == 200:
             ai_text = response.json()["choices"][0]["message"]["content"]
-            # Сохраняем в историю
             conversation_history[chat_id].append(
                 {"role": "user", "content": user_text}
             )
@@ -63,7 +62,7 @@ def get_ai_response(chat_id, user_text, system_instruction=None):
                 {"role": "assistant", "content": ai_text}
             )
             return ai_text
-        return "Ошибка ИИ"
+        return f"Ошибка ИИ ({response.status_code}): {response.text[:200]}"
     except Exception as e:
         return f"Ошибка: {e}"
 
@@ -80,7 +79,9 @@ def send_drops_reminder():
     )
     try:
         bot.send_message(chat_id, text)
-        print(f"Напоминание отправлено ({datetime.now(NOVOSIBIRSK_TZ):%Y-%m-%d %H:%M} NSK)")
+        print(
+            f"Напоминание отправлено ({datetime.now(NOVOSIBIRSK_TZ):%Y-%m-%d %H:%M} NSK)"
+        )
     except Exception as e:
         print(f"Ошибка отправки напоминания: {e}")
 
