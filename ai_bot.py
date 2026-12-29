@@ -3,7 +3,6 @@ import telebot
 import requests
 import threading
 import time
-import schedule
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
@@ -81,15 +80,20 @@ def send_drops_reminder():
     )
     try:
         bot.send_message(chat_id, text)
+        print(f"Напоминание отправлено ({datetime.now(NOVOSIBIRSK_TZ):%Y-%m-%d %H:%M} NSK)")
     except Exception as e:
         print(f"Ошибка отправки напоминания: {e}")
 
 
 def run_scheduler():
-    schedule.every().day.at("15:00", NOVOSIBIRSK_TZ).do(send_drops_reminder)
+    last_sent_date = None
     while True:
         try:
-            schedule.run_pending()
+            now = datetime.now(NOVOSIBIRSK_TZ)
+            today = now.date()
+            if now.hour == 15 and now.minute == 0 and last_sent_date != today:
+                send_drops_reminder()
+                last_sent_date = today
         except Exception as e:
             print(f"Scheduler error: {e}")
         time.sleep(15)
