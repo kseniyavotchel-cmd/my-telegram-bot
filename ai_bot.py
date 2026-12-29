@@ -75,7 +75,7 @@ def get_ai_response(chat_id, user_text, system_instruction=None):
 def send_drops_reminder():
     chat_id = parse_chat_id(CHAT_ID)
     if not chat_id:
-        print("CHAT_ID не задан — напоминание пропущено")
+        print("CHAT_ID не задан — напоминание пропущено", flush=True)
         return
 
     text = (
@@ -85,10 +85,11 @@ def send_drops_reminder():
     try:
         bot.send_message(chat_id, text)
         print(
-            f"Напоминание отправлено ({datetime.now(NOVOSIBIRSK_TZ):%Y-%m-%d %H:%M} NSK)"
+            f"Напоминание отправлено ({datetime.now(NOVOSIBIRSK_TZ):%Y-%m-%d %H:%M} NSK)",
+            flush=True,
         )
     except Exception as e:
-        print(f"Ошибка отправки напоминания: {e}")
+        print(f"Ошибка отправки напоминания: {e}", flush=True)
 
 def run_scheduler():
     last_sent_date = None
@@ -100,7 +101,7 @@ def run_scheduler():
                 send_drops_reminder()
                 last_sent_date = today
         except Exception as e:
-            print(f"Scheduler error: {e}")
+            print(f"Scheduler error: {e}", flush=True)
         time.sleep(15)
 
 @bot.message_handler(commands=["id"])
@@ -113,11 +114,19 @@ def handle_id(message):
 
 @bot.message_handler(func=lambda message: True)
 def handle_message(message):
-    if not message.text or not message.from_user:
+    user_id = message.from_user.id if message.from_user else None
+    print(
+        f"Входящее: chat_id={message.chat.id}, user_id={user_id}, "
+        f"text={message.text!r}, LERUSHKA_USER_ID={LERUSHKA_USER_ID!r}",
+        flush=True,
+    )
+
+    if not message.text or user_id is None:
         return
 
     allowed_user_id = parse_chat_id(LERUSHKA_USER_ID)
-    if allowed_user_id and message.from_user.id != allowed_user_id:
+    if allowed_user_id and user_id != allowed_user_id:
+        print(f"Пропущено: {user_id} != {allowed_user_id}", flush=True)
         return
 
     chat_id = message.chat.id
@@ -128,7 +137,8 @@ def handle_message(message):
     bot.reply_to(message, answer)
 
 print(
-    f"Умный бот с памятью запущен ({datetime.now(NOVOSIBIRSK_TZ):%Y-%m-%d %H:%M} NSK)..."
+    f"Умный бот с памятью запущен ({datetime.now(NOVOSIBIRSK_TZ):%Y-%m-%d %H:%M} NSK)...",
+    flush=True,
 )
 threading.Thread(target=run_scheduler, daemon=True).start()
 
@@ -136,5 +146,5 @@ while True:
     try:
         bot.infinity_polling(timeout=20, long_polling_timeout=20)
     except Exception as e:
-        print(f"Polling error: {e}")
+        print(f"Polling error: {e}", flush=True)
         time.sleep(5)
