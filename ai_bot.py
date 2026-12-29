@@ -84,7 +84,7 @@ def send_drops_reminder():
         return
 
     text = (
-        "Лерушка, уже 15:00 — самое время закапать капли! "
+        "Лерушка, уже 15:20 — самое время закапать капли! "
         "Напиши мне, как закапаешь."
     )
     try:
@@ -102,7 +102,7 @@ def run_scheduler():
         try:
             now = datetime.now(NOVOSIBIRSK_TZ)
             today = now.date()
-            if now.hour == 15 and now.minute == 0 and last_sent_date != today:
+            if now.hour == 15 and now.minute == 20 and last_sent_date != today:
                 send_drops_reminder()
                 last_sent_date = today
         except Exception as e:
